@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { supabase, TABLES } from "@/lib/supabase";
+import { supabase } from "@/lib/supabase";
 import emailjs from "@emailjs/browser";
 
 const services = [
@@ -32,16 +32,17 @@ export default function Booking() {
     const finalService = formData.service === "Other (specify below)" ? `Other: ${formData.customService}` : formData.service;
 
     try {
-      const { error: bookingError } = await supabase.from(TABLES.bookings).insert({
-        name: formData.name.trim(), phone: formData.phone.trim(), email: formData.email.trim(),
-        service: finalService, date: formData.date, time: formData.time, message: formData.message.trim(), status: "pending",
+      // Saves booking + customer atomically on the server (see supabase/migrations).
+      const { error: bookingError } = await supabase.rpc("create_booking", {
+        p_name: formData.name.trim(),
+        p_phone: formData.phone.trim(),
+        p_service: finalService,
+        p_date: formData.date,
+        p_email: formData.email.trim(),
+        p_time: formData.time,
+        p_message: formData.message.trim(),
       });
       if (bookingError) throw bookingError;
-
-      await supabase.from(TABLES.customers).upsert({
-        id: formData.phone.trim(), name: formData.name.trim(), phone: formData.phone.trim(),
-        email: formData.email.trim(), last_booking: new Date().toISOString(), last_service: finalService,
-      }, { onConflict: "id" });
 
       try {
         await emailjs.send(
@@ -59,7 +60,16 @@ export default function Booking() {
       setSubmitted(true);
     } catch (err) {
       console.error("Booking error:", err);
-      setError("Something went wrong. Please try again or call us directly.");
+      const code = (err as { message?: string })?.message ?? "";
+      const messages: Record<string, string> = {
+        invalid_phone: "Please enter a valid 10-digit Indian mobile number.",
+        invalid_date: "Please choose today or a future date.",
+        invalid_email: "Please check your email address, or leave it blank.",
+        invalid_name: "Please enter your name.",
+        invalid_service: "Please choose a service.",
+        too_many_bookings: "You've made several bookings today. Please call or WhatsApp us to book more.",
+      };
+      setError(messages[code] ?? "Something went wrong. Please try again or call us directly.");
     } finally { setLoading(false); }
   };
 
