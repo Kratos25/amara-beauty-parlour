@@ -12,6 +12,9 @@ export const TABLES = {
   gallery:      "gallery",
   testimonials: "testimonials",
   beforeAfter:  "before_after",
+  staffProfiles: "staff_profiles",
+  auditLogs:    "audit_logs",
+  catalogItems: "catalog_items",
 };
 
 // ── Storage Bucket ───────────────────────────────────────

@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /api/
 
-Sitemap: https://amarabeautyparlour.com/sitemap.xml
+Sitemap: https://www.amarabeautyparlour.com/sitemap.xml

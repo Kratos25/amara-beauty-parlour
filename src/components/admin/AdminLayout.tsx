@@ -1,37 +1,75 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { adminLogout } from "@/lib/auth";
+import { adminLogout, setLoginNotice } from "@/lib/auth";
+import { canAccessPage, homePageFor, type StaffProfile } from "@/lib/staff";
 
 const navItems = [
   { label: "Dashboard",      href: "/admin/dashboard",    icon: "◈" },
+  { label: "Counter",        href: "/admin/counter",      icon: "₹" },
   { label: "Bookings",       href: "/admin/bookings",     icon: "◆" },
   { label: "Customers",      href: "/admin/customers",    icon: "✦" },
+  { label: "Catalogue",      href: "/admin/catalog",      icon: "☰" },
   { label: "Gallery",        href: "/admin/gallery",      icon: "❋" },
   { label: "Testimonials",   href: "/admin/testimonials", icon: "◇" },
   { label: "Before & After", href: "/admin/before-after", icon: "◉" },
+  { label: "Staff",          href: "/admin/staff",        icon: "◎" },
 ];
+
+// The signed-in person's profile, available to every admin page.
+const AdminProfileContext = createContext<StaffProfile | null>(null);
+export const useAdminProfile = () => useContext(AdminProfileContext);
+
+const isActivePath = (pathname: string, href: string) =>
+  pathname === href || pathname.startsWith(href + "/");
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router   = useRouter();
   const pathname = usePathname();
-  const [checking,    setChecking]    = useState(true);
+  const [profile,     setProfile]     = useState<StaffProfile | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
-    const checkSession = async () => {
+    let cancelled = false;
+
+    const checkAccess = async () => {
       const { data } = await supabase.auth.getSession();
-      if (!data.session) router.replace("/admin/login");
-      else setChecking(false);
+      const session = data.session;
+      if (!session) { router.replace("/admin/login"); return; }
+
+      const { data: row, error } = await supabase
+        .from("staff_profiles")
+        .select("user_id, username, display_name, role, active, created_at")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+      if (cancelled) return;
+
+      if (error || !row || !row.active) {
+        setLoginNotice(error
+          ? "We couldn't verify your access. Please sign in again."
+          : "This account doesn't have access to the admin panel. Please contact the owner.");
+        await adminLogout();
+        router.replace("/admin/login");
+        return;
+      }
+      setProfile(row as StaffProfile);
     };
-    checkSession();
+
+    checkAccess();
     const { data: listener } = supabase.auth.onAuthStateChange((_e, session) => {
       if (!session) router.replace("/admin/login");
     });
-    return () => listener.subscription.unsubscribe();
+    return () => { cancelled = true; listener.subscription.unsubscribe(); };
   }, [router]);
+
+  // Staff opening an owner-only page are sent to their home page.
+  // (The database also refuses owner-only data, so this is not the only guard.)
+  const allowed = profile ? canAccessPage(pathname, profile.role) : false;
+  useEffect(() => {
+    if (profile && !allowed) router.replace(homePageFor(profile.role));
+  }, [profile, allowed, router]);
 
   useEffect(() => { setSidebarOpen(false); }, [pathname]);
 
@@ -40,7 +78,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     router.replace("/admin/login");
   };
 
-  if (checking) {
+  if (!profile || !allowed) {
     return (
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "#111111" }}>
         <div style={{ width: "32px", height: "32px", borderRadius: "50%", border: "2px solid #B5485A", borderTopColor: "transparent", animation: "spin 0.8s linear infinite" }} />
@@ -49,7 +87,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
 
-  const currentPage = navItems.find(n => n.href === pathname)?.label ?? "Admin";
+  const visibleNav  = navItems.filter(n => canAccessPage(n.href, profile.role));
+  const currentPage = visibleNav.find(n => isActivePath(pathname, n.href))?.label ?? "Admin";
+  const isOwner     = profile.role === "owner";
 
   return (
     <div style={{ minHeight: "100vh", backgroundColor: "#111111" }}>
@@ -78,7 +118,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div style={{ padding: "1.5rem 1.25rem", borderBottom: "1px solid rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div>
             <p style={{ fontFamily: "var(--font-cormorant)", fontSize: "1.7rem", color: "#FDFAF5", fontWeight: 500, lineHeight: 1 }}>Amara</p>
-            <p style={{ fontFamily: "var(--font-dm-sans)", fontSize: "8px", letterSpacing: "0.22em", textTransform: "uppercase", color: "#C9A96E", marginTop: "4px" }}>Admin Panel</p>
+            <p style={{ fontFamily: "var(--font-dm-sans)", fontSize: "8px", letterSpacing: "0.22em", textTransform: "uppercase", color: "#C9A96E", marginTop: "4px" }}>{isOwner ? "Admin Panel" : "Staff"}</p>
           </div>
           <button onClick={() => setSidebarOpen(false)} className="sidebar-close-btn"
             style={{ background: "none", border: "none", color: "rgba(255,255,255,0.35)", fontSize: "1.1rem", cursor: "pointer", padding: "4px 8px" }}>
@@ -88,8 +128,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Nav */}
         <nav style={{ flex: 1, padding: "0.75rem 0", overflowY: "auto" }}>
-          {navItems.map(item => {
-            const active = pathname === item.href;
+          {visibleNav.map(item => {
+            const active = isActivePath(pathname, item.href);
             return (
               <a key={item.href} href={item.href} style={{ textDecoration: "none", display: "block" }}>
                 <div style={{
@@ -111,6 +151,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Logout */}
         <div style={{ padding: "1rem 1.25rem", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+          <p style={{ fontFamily: "var(--font-dm-sans)", fontSize: "12px", color: "#FDFAF5", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {profile.display_name}
+          </p>
+          <p style={{ fontFamily: "var(--font-dm-sans)", fontSize: "9px", letterSpacing: "0.2em", textTransform: "uppercase", color: "#C9A96E", marginTop: "2px" }}>
+            {isOwner ? "Owner" : "Beautician"}
+          </p>
           <button onClick={handleLogout}
             style={{ display: "flex", alignItems: "center", gap: "0.875rem", width: "100%", padding: "0.75rem 0", background: "none", border: "none", cursor: "pointer" }}>
             <span style={{ color: "#6B6460", fontSize: "1rem" }}>→</span>
@@ -156,7 +202,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Page content */}
         <main style={{ padding: "1.25rem", minWidth: 0, overflowX: "hidden" }}>
-          {children}
+          <AdminProfileContext.Provider value={profile}>
+            {children}
+          </AdminProfileContext.Provider>
         </main>
       </div>
 

@@ -77,14 +77,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    url: "https://amarabeautyparlour.com",
+    url: "https://www.amarabeautyparlour.com",
     siteName: "Amara Beauty Parlour",
     title: "Amara Beauty Parlour | Best Beauty Salon in Pune & PCMC",
     description:
       "Premium hair, skin, nail & bridal services in Kalewadi, Pune. Trusted by 500+ clients. Expert stylists, luxury treatments. Book now!",
     images: [
       {
-        url: "https://amarabeautyparlour.com/images/og-image.jpg",
+        url: "https://www.amarabeautyparlour.com/images/og-image.jpg",
         width: 1200,
         height: 630,
         alt: "Amara Beauty Parlour - Best Beauty Salon in Kalewadi, Pune",
@@ -96,7 +96,7 @@ export const metadata: Metadata = {
     title: "Amara Beauty Parlour | Best Beauty Salon in Pune & PCMC",
     description:
       "Premium hair, skin, nail & bridal services in Kalewadi, Pune. Book your appointment today!",
-    images: ["https://amarabeautyparlour.com/images/og-image.jpg"],
+    images: ["https://www.amarabeautyparlour.com/images/og-image.jpg"],
   },
   icons: {
     icon: "/favicon.ico",
@@ -114,7 +114,7 @@ export const metadata: Metadata = {
     },
   },
   alternates: {
-    canonical: "https://amarabeautyparlour.com",
+    canonical: "https://www.amarabeautyparlour.com",
   },
   verification: {
     google: "YOUR_GOOGLE_SEARCH_CONSOLE_CODE",
@@ -137,10 +137,10 @@ export default function RootLayout({
               "@context": "https://schema.org",
               "@type": "BeautySalon",
               name: "Amara Beauty Parlour",
-              image: "https://amarabeautyparlour.com/images/og-image.jpg",
+              image: "https://www.amarabeautyparlour.com/images/og-image.jpg",
               description:
                 "Premium hair, skin, nail and bridal beauty services in Kalewadi, Pune. Serving clients across Pune and PCMC.",
-              url: "https://amarabeautyparlour.com",
+              url: "https://www.amarabeautyparlour.com",
               telephone: "+91-99225-66151",
               priceRange: "₹₹",
               currenciesAccepted: "INR",
