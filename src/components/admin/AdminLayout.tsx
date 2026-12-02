@@ -9,6 +9,8 @@ import { canAccessPage, homePageFor, type StaffProfile } from "@/lib/staff";
 const navItems = [
   { label: "Dashboard",      href: "/admin/dashboard",    icon: "◈" },
   { label: "Counter",        href: "/admin/counter",      icon: "₹" },
+  { label: "Bills",          href: "/admin/bills",        icon: "▤" },
+  { label: "Rewards",        href: "/admin/rewards",      icon: "✧" },
   { label: "Bookings",       href: "/admin/bookings",     icon: "◆" },
   { label: "Customers",      href: "/admin/customers",    icon: "✦" },
   { label: "Catalogue",      href: "/admin/catalog",      icon: "☰" },

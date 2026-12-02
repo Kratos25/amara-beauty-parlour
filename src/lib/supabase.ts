@@ -15,6 +15,10 @@ export const TABLES = {
   staffProfiles: "staff_profiles",
   auditLogs:    "audit_logs",
   catalogItems: "catalog_items",
+  visits:       "visits",
+  visitItems:   "visit_items",
+  visitPayments: "visit_payments",
+  customerOverview: "customer_overview",
 };
 
 // ── Storage Bucket ───────────────────────────────────────

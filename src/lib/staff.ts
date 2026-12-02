@@ -40,6 +40,8 @@ export const PAGE_ACCESS: { prefix: string; roles: StaffRole[] }[] = [
   { prefix: "/admin/bookings",     roles: ["owner"] },
   { prefix: "/admin/customers",    roles: ["owner"] },
   { prefix: "/admin/catalog",      roles: ["owner"] },
+  { prefix: "/admin/bills",        roles: ["owner"] },
+  { prefix: "/admin/rewards",      roles: ["owner"] },
   { prefix: "/admin/gallery",      roles: ["owner"] },
   { prefix: "/admin/testimonials", roles: ["owner"] },
   { prefix: "/admin/before-after", roles: ["owner"] },

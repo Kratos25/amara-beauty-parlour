@@ -1,14 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 
 export default function FloatingButtons() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
 
   const phone = "919922566151"; // Replace with your real number
   const waMessage = "Hi Amara Beauty Parlour! I'd like to book an appointment.";
   const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(waMessage)}`;
   const callUrl = `tel:+${phone}`;
+
+  // Website visitors only: hidden in the admin panel and on customers'
+  // feedback/reward pages, where it would cover the main buttons on phones.
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/r/")) return null;
 
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
